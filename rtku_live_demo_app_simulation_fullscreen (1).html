@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RTku — Fullscreen Animated App Live Demo</title>
+  <style>
+    :root{
+      --blue-900:#0b2f6b;
+      --blue-800:#123f87;
+      --blue-700:#1d4ed8;
+      --blue-600:#2563eb;
+      --blue-500:#3b82f6;
+      --blue-100:#dbeafe;
+      --blue-50:#eff6ff;
+      --cyan:#06b6d4;
+      --green:#16a34a;
+      --amber:#f59e0b;
+      --red:#ef4444;
+      --ink:#0f172a;
+      --muted:#64748b;
+      --line:#dbeafe;
+      --bg:#f8fbff;
+      --white:#ffffff;
+      --shadow:0 24px 70px rgba(15, 23, 42, .14);
+      --shadow-sm:0 12px 34px rgba(29, 78, 216, .14);
+      --radius:24px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(59,130,246,.18), transparent 28%),
+        radial-gradient(circle at 90% 20%, rgba(6,182,212,.14), transparent 30%),
+        linear-gradient(135deg, #f8fbff, #eef6ff 52%, #ffffff);
+      overflow:hidden;
+    }
+
+    .stage{
+      width:min(1280px, 96vw);
+      aspect-ratio:16/9;
+      position:relative;
+      border-radius:34px;
+      background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      border:1px solid rgba(29,78,216,.13);
+    }
+
+    .stage::before{
+      content:"";
+      position:absolute; inset:-60px -120px auto auto;
+      width:360px; height:360px;
+      background:radial-gradient(circle, rgba(37,99,235,.16), transparent 65%);
+      pointer-events:none;
+    }
+
+    .top-strip{
+      position:absolute; top:0; left:0; right:0; height:12px;
+      background:linear-gradient(90deg, var(--blue-900), var(--blue-600), var(--cyan));
+      z-index:30;
+    }
+
+    .demo-meta{
+      position:absolute; left:26px; right:26px; top:26px;
+      height:64px;
+      display:flex; align-items:center; justify-content:space-between;
+      z-index:40;
+    }
+
+    .brand{
+      display:flex; align-items:center; gap:12px; font-weight:900; color:var(--blue-900); letter-spacing:-.03em;
+    }
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      display:grid; place-items:center;
+      background:linear-gradient(135deg, var(--blue-900), var(--blue-600));
+      color:white; box-shadow:0 12px 30px rgba(37,99,235,.24);
+      font-weight:950;
+    }
+    .brand small{display:block; color:var(--muted); font-weight:700; letter-spacing:0; margin-top:1px}
+
+    .status-pill{
+      display:flex; gap:10px; align-items:center;
+      padding:10px 14px; border-radius:999px;
+      background:white; border:1px solid var(--line); box-shadow:var(--shadow-sm);
+      color:var(--blue-900); font-weight:800; font-size:13px;
+    }
+    .pulse-dot{width:9px;height:9px;border-radius:999px;background:var(--green);box-shadow:0 0 0 8px rgba(22,163,74,.13);}
+
+    .progress-wrap{
+      position:absolute; left:28px; right:28px; bottom:24px;
+      z-index:45;
+      display:grid; grid-template-columns:1fr auto; gap:18px; align-items:center;
+    }
+    .progress-card{
+      background:rgba(255,255,255,.86); backdrop-filter:blur(16px);
+      border:1px solid rgba(219,234,254,.9);
+      border-radius:22px; padding:14px 16px 12px;
+      box-shadow:0 18px 44px rgba(15,23,42,.10);
+    }
+    .progress-title{font-size:13px; color:var(--muted); font-weight:800; margin-bottom:9px; display:flex; justify-content:space-between; gap:12px;}
+    .bar{height:8px; border-radius:999px; background:#eaf2ff; overflow:hidden;}
+    .bar > div{height:100%; width:0%; background:linear-gradient(90deg, var(--blue-800), var(--blue-500), var(--cyan)); transition:width .55s ease; border-radius:inherit;}
+    .controls{display:flex; gap:10px;}
+    button{
+      border:0; cursor:pointer; font-family:inherit;
+      border-radius:15px; padding:12px 16px; font-weight:900;
+      background:var(--blue-700); color:#fff; box-shadow:0 12px 28px rgba(37,99,235,.22);
+      transition:transform .15s ease, filter .15s ease, background .15s ease;
+    }
+    button:hover{transform:translateY(-1px); filter:brightness(1.03)}
+    button.secondary{background:white; color:var(--blue-800); border:1px solid var(--line); box-shadow:0 10px 24px rgba(15,23,42,.08);}
+
+    .caption{
+      position:absolute; left:44px; right:44px; bottom:112px;
+      min-height:68px; z-index:42;
+      display:flex; gap:14px; align-items:flex-start;
+      background:rgba(11,47,107,.92); color:white;
+      border-radius:22px; padding:16px 18px;
+      box-shadow:0 22px 50px rgba(15,23,42,.2);
+    }
+    .caption .num{
+      flex:0 0 auto; width:36px; height:36px; border-radius:12px; display:grid; place-items:center;
+      background:rgba(255,255,255,.14); font-weight:950;
+    }
+    .caption h2{font-size:19px; line-height:1.15; margin:0 0 4px; letter-spacing:-.025em;}
+    .caption p{margin:0; color:#dbeafe; font-size:14px; line-height:1.45; font-weight:650;}
+
+    .app{
+      position:absolute; left:44px; right:44px; top:104px; bottom:206px;
+      border-radius:28px;
+      background:#fff;
+      border:1px solid rgba(219,234,254,.9);
+      box-shadow:0 26px 70px rgba(15,23,42,.13);
+      overflow:hidden;
+    }
+
+    .app-shell{height:100%; display:grid; grid-template-columns:210px 1fr; background:#fff;}
+    .sidebar{background:linear-gradient(180deg, var(--blue-900), #123b83); color:#bfdbfe; padding:20px 16px; display:flex; flex-direction:column; gap:14px;}
+    .side-brand{display:flex; gap:10px; align-items:center; color:white; font-size:18px; font-weight:950; margin-bottom:12px;}
+    .side-logo{width:35px;height:35px;border-radius:13px;background:white;color:var(--blue-800);display:grid;place-items:center;font-weight:950;}
+    .nav{display:grid; gap:8px;}
+    .nav-item{display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:14px; font-size:13px; font-weight:800; color:#dbeafe; opacity:.86;}
+    .nav-item.active{background:rgba(255,255,255,.15); color:white; opacity:1; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+    .nav-item .ico{width:24px;text-align:center;}
+    .side-footer{margin-top:auto; font-size:12px; line-height:1.4; color:#bfdbfe; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.13); border-radius:16px; padding:12px;}
+
+    .main{height:100%; background:#f8fbff; display:grid; grid-template-rows:64px 1fr;}
+    .topbar{display:flex; align-items:center; justify-content:space-between; padding:0 22px; background:white; border-bottom:1px solid #eaf2ff;}
+    .page-title{font-weight:950; color:var(--blue-900); letter-spacing:-.035em; font-size:20px;}
+    .user-chip{display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--blue-900); font-size:12px; font-weight:900;}
+    .avatar{width:28px;height:28px;border-radius:999px;background:linear-gradient(135deg, var(--blue-700), var(--cyan));color:white;display:grid;place-items:center;font-size:12px;font-weight:950;}
+    .content{padding:18px 20px; overflow:hidden; position:relative;}
+
+    .login-screen{height:100%; display:grid; grid-template-columns:1.1fr .9fr; background:linear-gradient(135deg, #eef6ff, #fff);}
+    .login-hero{padding:48px; display:flex; flex-direction:column; justify-content:center;}
+    .login-hero h1{font-size:48px; line-height:.96; margin:0 0 18px; letter-spacing:-.06em; color:var(--blue-900);}
+    .login-hero p{font-size:16px; line-height:1.6; color:var(--muted); margin:0; max-width:480px; font-weight:650;}
+    .login-card{align-self:center; justify-self:center; width:355px; background:white; border:1px solid var(--line); border-radius:28px; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,.12);}
+    .login-card h3{font-size:22px; margin:0 0 4px; color:var(--blue-900);}
+    .login-card small{font-weight:700; color:var(--muted);}
+    .field{margin-top:15px;}
+    .field label{display:block; color:#334155; font-size:12px; font-weight:900; margin-bottom:7px;}
+    .input{height:42px; border-radius:14px; border:1px solid #cfe1ff; background:#f8fbff; padding:0 13px; display:flex; align-items:center; font-weight:800; color:var(--ink);}
+    .login-btn{width:100%; margin-top:18px; height:45px;}
+    .demo-accounts{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;}
+    .account-card{border:1px solid #e3efff; background:#f8fbff; border-radius:14px; padding:9px; font-size:11px; font-weight:900; color:var(--blue-800);}
+
+    .grid-4{display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+    .grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+    .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+    .card{background:white; border:1px solid #e5f0ff; border-radius:20px; padding:16px; box-shadow:0 12px 28px rgba(15,23,42,.06);}
+    .metric-label{font-size:12px; color:var(--muted); font-weight:850;}
+    .metric-value{font-size:25px; color:var(--blue-900); font-weight:950; letter-spacing:-.04em; margin-top:5px;}
+    .metric-sub{font-size:11px; color:var(--green); font-weight:900; margin-top:4px;}
+    .section-title{font-size:15px; font-weight:950; color:var(--blue-900); margin:0 0 12px;}
+    .chart{height:150px; display:flex; align-items:end; gap:10px; padding:10px 0 0;}
+    .bar-chart{flex:1; background:linear-gradient(180deg, var(--blue-500), var(--blue-800)); border-radius:12px 12px 6px 6px; min-height:26px; position:relative; opacity:.9; transition:height .5s ease;}
+    .bar-chart.exp{background:linear-gradient(180deg, #60a5fa, #93c5fd);}
+    .bar-chart span{position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:900; color:var(--muted);}
+    .activity{display:grid; gap:9px;}
+    .activity-row{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; padding:10px; background:#f8fbff; border:1px solid #eaf2ff; border-radius:14px; font-size:12px; font-weight:850;}
+    .activity-icon{width:30px;height:30px;border-radius:11px;display:grid;place-items:center;background:var(--blue-100); color:var(--blue-800);font-weight:950;}
+    .amount.in{color:var(--green)} .amount.out{color:var(--red)} .amount.wait{color:var(--amber)}
+
+    .toolbar{display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px;}
+    .search{height:42px; width:280px; border:1px solid #d9e9ff; background:white; border-radius:14px; display:flex; align-items:center; padding:0 14px; color:var(--muted); font-weight:800; font-size:12px;}
+    .mini-btn{height:40px; border-radius:14px; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; font-size:12px;}
+    table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:12px;}
+    th{text-align:left; color:var(--muted); font-size:11px; padding:0 12px 2px; font-weight:950; text-transform:uppercase; letter-spacing:.03em;}
+    td{background:white; border-top:1px solid #e5f0ff; border-bottom:1px solid #e5f0ff; padding:12px; font-weight:800; color:#334155;}
+    td:first-child{border-left:1px solid #e5f0ff; border-radius:14px 0 0 14px;}
+    td:last-child{border-right:1px solid #e5f0ff; border-radius:0 14px 14px 0;}
+    .badge{display:inline-flex; align-items:center; padding:5px 9px; border-radius:999px; font-size:10px; font-weight:950;}
+    .badge.blue{background:#dbeafe; color:#1d4ed8}.badge.green{background:#dcfce7;color:#15803d}.badge.amber{background:#fef3c7;color:#b45309}.badge.red{background:#fee2e2;color:#b91c1c}.badge.gray{background:#f1f5f9;color:#475569}
+
+    .modal-backdrop{position:absolute; inset:0; display:grid; place-items:center; background:rgba(15,23,42,.25); backdrop-filter:blur(6px); z-index:9; animation:fadeIn .3s ease both;}
+    .modal{width:420px; background:white; border-radius:24px; padding:22px; box-shadow:0 32px 80px rgba(15,23,42,.22); border:1px solid #e5f0ff; transform:translateY(12px) scale(.98); animation:modalIn .35s ease forwards;}
+    .modal h3{margin:0 0 6px; font-size:22px; color:var(--blue-900); letter-spacing:-.035em;}
+    .modal p{margin:0 0 14px; color:var(--muted); font-size:13px; font-weight:700;}
+    .form-grid{display:grid; gap:11px;}
+    .typewriter{position:relative; min-height:18px;}
+
+    .bill-card{background:white;border:1px solid #e4efff;border-radius:22px;padding:18px; box-shadow:0 12px 28px rgba(15,23,42,.06); display:flex; flex-direction:column; gap:14px;}
+    .bill-head{display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+    .bill-title{font-size:18px;font-weight:950;color:var(--blue-900); letter-spacing:-.035em;}
+    .bill-price{font-size:30px; font-weight:950; color:var(--blue-900); letter-spacing:-.05em;}
+    .bill-meta{display:grid; gap:8px; font-size:12px; color:var(--muted); font-weight:800;}
+    .pay-box{border:1px dashed #93c5fd; background:#eff6ff; border-radius:18px; padding:14px; display:grid; gap:8px; font-size:12px; font-weight:850; color:var(--blue-900);}
+
+    .pipeline{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:14px;}
+    .pipe-step{background:#f8fbff; border:1px solid #dbeafe; border-radius:16px; padding:12px 8px; min-height:94px; display:grid; place-items:center; text-align:center; font-size:10px; font-weight:950; color:var(--blue-900); position:relative; overflow:hidden;}
+    .pipe-step::after{content:""; position:absolute; inset:auto 0 0; height:0%; background:linear-gradient(180deg, rgba(59,130,246,.12), rgba(22,163,74,.18)); transition:height .35s ease; z-index:0;}
+    .pipe-step.done::after{height:100%;}.pipe-step>*{position:relative; z-index:1}.pipe-step .check{width:22px;height:22px;border-radius:999px;background:#dcfce7;color:#15803d;display:grid;place-items:center;margin-bottom:6px;opacity:0;transform:scale(.7); transition:.25s ease}.pipe-step.done .check{opacity:1;transform:scale(1)}
+    .system-panel{background:linear-gradient(135deg,#0b2f6b,#1d4ed8); color:white; border-radius:22px; padding:18px; min-height:260px; box-shadow:0 24px 50px rgba(29,78,216,.24);}
+    .system-panel h3{margin:0 0 8px; font-size:22px; letter-spacing:-.04em}.system-panel p{margin:0;color:#dbeafe;font-weight:700;font-size:13px;line-height:1.5}
+    .code-log{margin-top:14px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#e0f2fe;line-height:1.6;min-height:110px;}
+
+    .toast{position:absolute; right:20px; top:78px; min-width:280px; background:#fff; border:1px solid #bbf7d0; border-left:6px solid var(--green); border-radius:18px; padding:13px 14px; box-shadow:0 18px 44px rgba(15,23,42,.14); z-index:12; animation:toastIn .35s ease forwards; font-size:12px; font-weight:850; color:#14532d;}
+    .toast b{display:block;color:#166534;font-size:13px;margin-bottom:3px}.toast.warn{border-color:#fde68a;border-left-color:var(--amber);color:#78350f}.toast.warn b{color:#92400e}.toast.blue{border-color:#bfdbfe;border-left-color:var(--blue-600);color:var(--blue-900)}.toast.blue b{color:var(--blue-800)}
+
+    .cursor{
+      position:absolute; width:26px; height:26px; z-index:70; pointer-events:none;
+      left:50%; top:50%; transform:translate(-4px,-2px);
+      transition:left .7s cubic-bezier(.2,.8,.2,1), top .7s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+      filter:drop-shadow(0 7px 12px rgba(15,23,42,.2));
+    }
+    .cursor svg{display:block}.cursor.click::after{content:"";position:absolute;left:12px;top:12px;width:12px;height:12px;border:3px solid rgba(37,99,235,.45);border-radius:999px;animation:clickRing .45s ease forwards;}
+
+    .hl{animation:highlight 1.25s ease both;}
+    .screen-enter{animation:screenEnter .45s ease both;}
+    .num-flip{animation:flip .55s ease both;}
+
+    .mobile-note{display:none;}
+
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes modalIn{to{transform:translateY(0) scale(1)}}
+    @keyframes toastIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes clickRing{to{opacity:0;transform:scale(4)}}
+    @keyframes highlight{0%{box-shadow:0 0 0 0 rgba(37,99,235,.0)}35%{box-shadow:0 0 0 7px rgba(37,99,235,.18)}100%{box-shadow:0 0 0 0 rgba(37,99,235,.0)}}
+    @keyframes screenEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes flip{0%{transform:translateY(8px);opacity:.2}100%{transform:translateY(0);opacity:1}}
+
+    @media(max-width:900px){
+      body{overflow:auto;padding:14px}.stage{width:100vw;height:100vh;border-radius:0;aspect-ratio:auto}.demo-meta{left:14px;right:14px}.brand small,.status-pill{display:none}.app{left:12px;right:12px;top:86px;bottom:176px}.caption{left:12px;right:12px;bottom:88px}.progress-wrap{left:12px;right:12px;bottom:12px;grid-template-columns:1fr}.controls{display:none}.app-shell{grid-template-columns:74px 1fr}.sidebar{padding:14px 10px}.side-brand span,.nav-item span:not(.ico),.side-footer{display:none}.nav-item{justify-content:center}.grid-4,.grid-3,.grid-2{grid-template-columns:1fr 1fr}.login-screen{grid-template-columns:1fr}.login-hero{display:none}.login-card{width:min(360px,90%)}
+    }
+
+
+    /* =========================================================
+       FULL VIEWPORT PRESENTATION MODE
+       - Removes the large outer card wrapper
+       - Lets the app simulation occupy the whole browser/iframe
+       - Keeps caption + controls as small floating presentation overlays
+       ========================================================= */
+    html, body{
+      width:100%;
+      height:100%;
+      overflow:hidden;
+    }
+
+    body{
+      display:block;
+      place-items:unset;
+      background:#f8fbff;
+    }
+
+    .stage{
+      width:100vw;
+      height:100vh;
+      aspect-ratio:auto;
+      border-radius:0;
+      border:0;
+      box-shadow:none;
+      background:#f8fbff;
+      overflow:hidden;
+    }
+
+    .stage::before{display:none;}
+
+    .top-strip{
+      height:6px;
+      position:absolute;
+      z-index:80;
+    }
+
+    .demo-meta{
+      top:14px;
+      left:18px;
+      right:18px;
+      height:46px;
+      pointer-events:none;
+      z-index:90;
+    }
+
+    .demo-meta .brand{
+      padding:8px 12px;
+      border-radius:16px;
+      background:rgba(255,255,255,.88);
+      border:1px solid rgba(219,234,254,.88);
+      box-shadow:0 12px 30px rgba(15,23,42,.08);
+      backdrop-filter:blur(14px);
+    }
+
+    .demo-meta .logo{
+      width:32px;
+      height:32px;
+      border-radius:11px;
+      font-size:13px;
+    }
+
+    .demo-meta .brand small{display:none;}
+
+    .status-pill{
+      padding:9px 13px;
+      background:rgba(255,255,255,.88);
+      backdrop-filter:blur(14px);
+      box-shadow:0 12px 30px rgba(15,23,42,.08);
+    }
+
+    .app{
+      left:0;
+      right:0;
+      top:0;
+      bottom:0;
+      border-radius:0;
+      border:0;
+      box-shadow:none;
+      background:#f8fbff;
+    }
+
+    .app-shell{
+      height:100vh;
+      grid-template-columns:240px 1fr;
+    }
+
+    .sidebar{
+      padding-top:76px;
+      border-right:1px solid rgba(255,255,255,.12);
+    }
+
+    .main{
+      height:100vh;
+      grid-template-rows:72px 1fr;
+    }
+
+    .topbar{
+      padding-left:32px;
+      padding-right:32px;
+    }
+
+    .content{
+      padding:22px 30px 162px;
+      overflow:auto;
+    }
+
+    .login-screen{
+      height:100vh;
+      padding-top:24px;
+      padding-bottom:132px;
+    }
+
+    .caption{
+      left:50%;
+      right:auto;
+      transform:translateX(-50%);
+      bottom:76px;
+      width:min(1040px, calc(100vw - 36px));
+      min-height:0;
+      padding:13px 16px;
+      border-radius:20px;
+      background:rgba(11,47,107,.90);
+      backdrop-filter:blur(14px);
+      box-shadow:0 18px 42px rgba(15,23,42,.22);
+      z-index:95;
+    }
+
+    .caption .num{
+      width:32px;
+      height:32px;
+      border-radius:11px;
+      font-size:13px;
+    }
+
+    .caption h2{
+      font-size:17px;
+      margin-bottom:3px;
+    }
+
+    .caption p{
+      font-size:13px;
+      line-height:1.35;
+    }
+
+    .progress-wrap{
+      left:50%;
+      right:auto;
+      bottom:18px;
+      transform:translateX(-50%);
+      width:min(1040px, calc(100vw - 36px));
+      grid-template-columns:1fr auto;
+      gap:12px;
+      z-index:96;
+    }
+
+    .progress-card{
+      padding:10px 13px 11px;
+      border-radius:18px;
+      background:rgba(255,255,255,.90);
+      backdrop-filter:blur(14px);
+    }
+
+    .progress-title{
+      margin-bottom:7px;
+      font-size:12px;
+    }
+
+    .bar{height:7px;}
+
+    .controls button{
+      padding:10px 13px;
+      border-radius:14px;
+    }
+
+    .toast{
+      top:86px;
+      right:28px;
+      z-index:98;
+    }
+
+    .modal-backdrop{
+      z-index:75;
+    }
+
+    .grid-4{gap:14px;}
+    .grid-3{gap:14px;}
+    .grid-2{gap:16px;}
+
+    .card, .bill-card{
+      box-shadow:0 10px 24px rgba(15,23,42,.055);
+    }
+
+    @media(max-width:900px){
+      body{padding:0;overflow:hidden;}
+      .stage{width:100vw;height:100vh;border-radius:0;}
+      .demo-meta{left:10px;right:10px;top:10px;}
+      .demo-meta .brand{padding:7px 9px;}
+      .status-pill{display:flex;font-size:11px;padding:8px 10px;}
+      .app{left:0;right:0;top:0;bottom:0;}
+      .app-shell{grid-template-columns:74px 1fr;height:100vh;}
+      .sidebar{padding-top:68px;}
+      .main{height:100vh;grid-template-rows:62px 1fr;}
+      .content{padding:14px 14px 148px;overflow:auto;}
+      .caption{left:10px;right:10px;bottom:74px;width:auto;transform:none;padding:11px 12px;border-radius:17px;}
+      .caption h2{font-size:15px;}
+      .caption p{font-size:12px;}
+      .progress-wrap{left:10px;right:10px;bottom:10px;width:auto;transform:none;grid-template-columns:1fr;}
+      .controls{display:none;}
+      .login-screen{height:100vh;padding-bottom:122px;}
+    }
+
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="top-strip"></div>
+    <header class="demo-meta">
+      <div class="brand"><div class="logo">RT</div><div>RTku<small>Animated UI demo — bukan aplikasi production</small></div></div>
+      <div class="status-pill"><span class="pulse-dot"></span><span id="modeText">Auto tutorial berjalan</span></div>
+    </header>
+
+    <section class="app" id="app"></section>
+
+    <section class="caption" id="caption">
+      <div class="num" id="stepNum">01</div>
+      <div><h2 id="captionTitle">Memulai demo RTku</h2><p id="captionText">Simulasi bergerak ini menunjukkan bagaimana user memakai aplikasi dari awal sampai saldo kas berubah otomatis.</p></div>
+    </section>
+
+    <section class="progress-wrap">
+      <div class="progress-card">
+        <div class="progress-title"><span id="stepLabel">Step 1 dari 11</span><span id="stepTime">RTku flow</span></div>
+        <div class="bar"><div id="progress"></div></div>
+      </div>
+      <div class="controls">
+        <button class="secondary" id="restartBtn">Restart</button>
+        <button class="secondary" id="pauseBtn">Pause</button>
+        <button id="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <div class="cursor" id="cursor" aria-hidden="true">
+      <svg viewBox="0 0 26 26" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3.2 2.7L21.8 14.1C22.8 14.7 22.5 16.2 21.3 16.4L13.8 17.6L10.2 24.2C9.6 25.3 8 25.1 7.7 23.9L3.2 2.7Z" fill="#0B2F6B" stroke="white" stroke-width="2"/>
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    const app = document.getElementById('app');
+    const cursor = document.getElementById('cursor');
+    const captionTitle = document.getElementById('captionTitle');
+    const captionText = document.getElementById('captionText');
+    const stepNum = document.getElementById('stepNum');
+    const stepLabel = document.getElementById('stepLabel');
+    const progress = document.getElementById('progress');
+    const modeText = document.getElementById('modeText');
+
+    let idx = 0;
+    let paused = false;
+    let token = 0;
+    let balance = 2750000;
+    let income = 4200000;
+    let expense = 1450000;
+    let unpaid = 18;
+
+    const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const wait = async (ms) => {
+      const chunk = 80; let elapsed = 0;
+      while(elapsed < ms){
+        if(token !== currentToken) return;
+        if(!paused){ elapsed += chunk; }
+        await sleep(chunk);
+      }
+    };
+    let currentToken = 0;
+
+    function setCaption(n, title, text){
+      stepNum.textContent = String(n+1).padStart(2,'0');
+      captionTitle.textContent = title;
+      captionText.textContent = text;
+      stepLabel.textContent = `Step ${n+1} dari ${steps.length}`;
+      progress.style.width = `${((n+1)/steps.length)*100}%`;
+    }
+
+    function setHTML(html){
+      app.innerHTML = html;
+      const root = app.firstElementChild;
+      if(root) root.classList.add('screen-enter');
+    }
+
+    function clickFx(){ cursor.classList.remove('click'); void cursor.offsetWidth; cursor.classList.add('click'); }
+    function highlight(selector){ const el = app.querySelector(selector); if(el){ el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); } }
+    async function moveTo(selector, offset={x:.65,y:.55}){
+      await sleep(80);
+      const el = app.querySelector(selector);
+      const stageRect = document.getElementById('stage').getBoundingClientRect();
+      if(!el){ return; }
+      const r = el.getBoundingClientRect();
+      cursor.style.left = `${r.left - stageRect.left + r.width*offset.x}px`;
+      cursor.style.top = `${r.top - stageRect.top + r.height*offset.y}px`;
+      await wait(760);
+    }
+    async function click(selector, offset){
+      await moveTo(selector, offset);
+      clickFx();
+      highlight(selector);
+      await wait(430);
+    }
+    async function typeInto(selector, text, delay=24){
+      const el = app.querySelector(selector);
+      if(!el) return;
+      el.textContent = '';
+      for(const c of text){
+        if(paused){ await wait(delay); }
+        el.textContent += c;
+        await sleep(delay);
+      }
+    }
+
+    const side = (active='Dashboard', role='Bendahara') => `
+      <aside class="sidebar">
+        <div class="side-brand"><div class="side-logo">RT</div><span>RTku</span></div>
+        <div class="nav">
+          ${[['🏠','Dashboard'],['👥','Warga'],['💳','Iuran & Tagihan'],['🧾','Pembayaran'],['📤','Pengeluaran'],['📊','Laporan'],['🛡️','Audit Log']].map(([ico,label]) => `<div class="nav-item ${active===label?'active':''}" data-nav="${label}"><span class="ico">${ico}</span><span>${label}</span></div>`).join('')}
+        </div>
+        <div class="side-footer"><b>Role:</b> ${role}<br/>Akses halaman dibatasi oleh RBAC backend & frontend.</div>
+      </aside>`;
+
+    const shell = (active, role, title, content) => `
+      <div class="app-shell">
+        ${side(active, role)}
+        <section class="main">
+          <div class="topbar">
+            <div class="page-title">${title}</div>
+            <div class="user-chip"><div class="avatar">${role==='Warga'?'W':'B'}</div>${role} • ${role==='Warga'?'Ayu - No. 12':'Bu Rina'}</div>
+          </div>
+          <div class="content">${content}</div>
+        </section>
+      </div>`;
+
+    function dashboardContent(final=false){
+      const b = final ? balance : 2750000;
+      const inc = final ? income : 4200000;
+      const exp = final ? expense : 1450000;
+      const up = final ? unpaid : 18;
+      return `
+        <div class="grid-4">
+          <div class="card"><div class="metric-label">Saldo Kas</div><div class="metric-value" id="saldoMetric">${rupiah(b)}</div><div class="metric-sub">Dibentuk dari transaksi valid</div></div>
+          <div class="card"><div class="metric-label">Pemasukan Bulan Ini</div><div class="metric-value" id="incomeMetric">${rupiah(inc)}</div><div class="metric-sub">Payment sukses</div></div>
+          <div class="card"><div class="metric-label">Pengeluaran</div><div class="metric-value" id="expenseMetric">${rupiah(exp)}</div><div class="metric-sub" style="color:var(--red)">Expense approved</div></div>
+          <div class="card"><div class="metric-label">Tagihan Belum Dibayar</div><div class="metric-value" id="unpaidMetric">${up}</div><div class="metric-sub" style="color:var(--amber)">Perlu reminder</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="card">
+            <h3 class="section-title">Pemasukan vs Pengeluaran</h3>
+            <div class="chart">
+              <div class="bar-chart" style="height:65%"><span>Mar</span></div><div class="bar-chart exp" style="height:32%"><span></span></div>
+              <div class="bar-chart" style="height:78%"><span>Apr</span></div><div class="bar-chart exp" style="height:42%"><span></span></div>
+              <div class="bar-chart" style="height:${final?'90':'72'}%"><span>Mei</span></div><div class="bar-chart exp" style="height:${final?'39':'35'}%"><span></span></div>
+              <div class="bar-chart" style="height:${final?'96':'76'}%"><span>Jun</span></div><div class="bar-chart exp" style="height:${final?'48':'41'}%"><span></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Aktivitas Terbaru</h3>
+            <div class="activity" id="activityList">
+              ${final ? `<div class="activity-row"><div class="activity-icon">✓</div><div>Pembayaran Iuran Bulanan — Ayu</div><div class="amount in">+Rp 75.000</div></div>
+              <div class="activity-row"><div class="activity-icon">↘</div><div>Expense approved — Lampu Jalan</div><div class="amount out">-Rp 350.000</div></div>` : ''}
+              <div class="activity-row"><div class="activity-icon">•</div><div>Tagihan Juni dibuat untuk 45 warga</div><div class="amount wait">Pending</div></div>
+              <div class="activity-row"><div class="activity-icon">@</div><div>Email reminder terkirim</div><div class="amount in">Sent</div></div>
+              <div class="activity-row"><div class="activity-icon">🛡</div><div>Audit log: update fee type</div><div>Logged</div></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderLogin(){
+      setHTML(`
+        <div class="login-screen">
+          <div class="login-hero">
+            <div class="brand" style="margin-bottom:22px"><div class="logo">RT</div><div>RTku<small>Sistem Kas RT Digital</small></div></div>
+            <h1>Kas RT rapi, transparan, dan otomatis.</h1>
+            <p>Bendahara tidak mengubah saldo secara manual. Saldo hanya berubah dari pembayaran sukses dan pengeluaran yang sudah approved.</p>
+          </div>
+          <div class="login-card">
+            <h3>Masuk ke RTku</h3><small>Simulasi login role-based access</small>
+            <div class="field"><label>Email</label><div class="input" id="emailField"></div></div>
+            <div class="field"><label>Password</label><div class="input" id="passwordField"></div></div>
+            <button class="login-btn" data-action="login">Login sebagai Bendahara</button>
+            <div class="demo-accounts"><div class="account-card">Bendahara<br/>bendahara@rtku.id</div><div class="account-card">Warga<br/>warga@rtku.id</div></div>
+          </div>
+        </div>`);
+    }
+
+    function renderFeePage(){
+      setHTML(shell('Iuran & Tagihan','Bendahara','Manajemen Iuran & Tagihan', `
+        <div class="toolbar"><div class="search">Cari iuran / periode...</div><button class="mini-btn" data-action="newFee">+ Buat Iuran</button></div>
+        <table>
+          <thead><tr><th>Jenis Iuran</th><th>Periode</th><th>Nominal</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="feeTable">
+            <tr><td>Iuran Bulanan</td><td>Juni 2026</td><td>Rp 75.000</td><td><span class="badge green">Active</span></td><td>Detail</td></tr>
+            <tr><td>Perbaikan Portal</td><td>Mei 2026</td><td>Rp 50.000</td><td><span class="badge gray">Closed</span></td><td>Detail</td></tr>
+          </tbody>
+        </table>`));
+    }
+
+    function showFeeModal(){
+      const c = app.querySelector('.content');
+      c.insertAdjacentHTML('beforeend', `
+        <div class="modal-backdrop" id="feeModal">
+          <div class="modal">
+            <h3>Buat Iuran Baru</h3>
+            <p>Fee type akan menjadi dasar generate tagihan warga.</p>
+            <div class="form-grid">
+              <div class="field"><label>Nama Iuran</label><div class="input" id="feeName"></div></div>
+              <div class="field"><label>Periode</label><div class="input" id="feePeriod"></div></div>
+              <div class="field"><label>Nominal</label><div class="input" id="feeAmount"></div></div>
+              <button data-action="saveFee">Simpan Iuran</button>
+            </div>
+          </div>
+        </div>`);
+    }
+
+    function renderBillsPage(generated=false){
+      setHTML(shell('Iuran & Tagihan','Bendahara','Generate Tagihan Warga', `
+        <div class="toolbar"><div class="search">Filter status: ${generated?'UNPAID':'Belum digenerate'}</div><button class="mini-btn" data-action="generateBills">Generate 45 Tagihan</button></div>
+        <table>
+          <thead><tr><th>Warga</th><th>No Rumah</th><th>Iuran</th><th>Nominal</th><th>Status</th></tr></thead>
+          <tbody>
+            ${['Ayu','Budi','Citra','Dimas','Eka'].map((name,i) => `<tr><td>${name}</td><td>${12+i}</td><td>Iuran Bulanan Juli 2026</td><td>Rp 75.000</td><td><span class="badge ${generated?'amber':'gray'}">${generated?'UNPAID':'DRAFT'}</span></td></tr>`).join('')}
+          </tbody>
+        </table>`));
+    }
+
+    function renderWargaBills(){
+      setHTML(shell('Pembayaran','Warga','Tagihan Saya', `
+        <div class="grid-3">
+          <div class="bill-card" data-action="billCard">
+            <div class="bill-head"><div><div class="bill-title">Iuran Bulanan Juli 2026</div><div class="metric-label">Jatuh tempo 20 Juli 2026</div></div><span class="badge amber">UNPAID</span></div>
+            <div class="bill-price">Rp 75.000</div>
+            <div class="bill-meta"><span>Nomor Rumah: 12</span><span>Tagihan dibuat oleh Bendahara</span></div>
+            <button data-action="payBill">Bayar Sekarang</button>
+          </div>
+          <div class="bill-card"><div class="bill-head"><div><div class="bill-title">Perbaikan Portal</div><div class="metric-label">Mei 2026</div></div><span class="badge green">PAID</span></div><div class="bill-price">Rp 50.000</div><div class="bill-meta"><span>Dibayar 11 Mei 2026</span></div></div>
+          <div class="bill-card"><div class="bill-head"><div><div class="bill-title">Iuran Bulanan Juni</div><div class="metric-label">Juni 2026</div></div><span class="badge green">PAID</span></div><div class="bill-price">Rp 75.000</div><div class="bill-meta"><span>Dibayar 10 Juni 2026</span></div></div>
+        </div>`));
+    }
+
+    function renderPaymentAttempt(){
+      setHTML(shell('Pembayaran','Warga','Instruksi Pembayaran', `
+        <div class="grid-2">
+          <div class="bill-card">
+            <div class="bill-head"><div><div class="bill-title">Payment Attempt</div><div class="metric-label">attempt_id: PAT-202607-0001</div></div><span class="badge amber">WAITING</span></div>
+            <div class="pay-box">
+              <span>Virtual Account / Mock Payment</span>
+              <b style="font-size:24px;letter-spacing:.08em">8808 1212 7500</b>
+              <span>Nominal: Rp 75.000</span>
+              <span>Expired: 15 menit</span>
+            </div>
+            <button data-action="mockPay">Simulasikan Pembayaran Sukses</button>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Yang terjadi di sistem</h3>
+            <div class="activity">
+              <div class="activity-row"><div class="activity-icon">1</div><div>Create payment_attempt</div><div class="amount wait">waiting</div></div>
+              <div class="activity-row"><div class="activity-icon">2</div><div>Menunggu webhook / mock result</div><div>listen</div></div>
+              <div class="activity-row"><div class="activity-icon">3</div><div>Cek idempotency agar tidak double payment</div><div>guard</div></div>
+            </div>
+          </div>
+        </div>`));
+    }
+
+    function renderSystemPipeline(type='payment'){
+      const isPayment = type === 'payment';
+      const steps = isPayment ? [
+        ['Webhook','payment_webhook_logs'],['Validate','idempotency check'],['Payment','create payments'],['Bill','update paid'],['Cash','income transaction'],['Summary','update monthly']
+      ] : [
+        ['Approve','expense approved'],['Attachment','cloud URL'],['Cash','expense transaction'],['Summary','update monthly'],['Audit','create audit log'],['Mailer','optional log']
+      ];
+      setHTML(shell(isPayment?'Pembayaran':'Pengeluaran', isPayment?'Warga':'Bendahara', isPayment?'Processing Payment Success':'Processing Expense Approval', `
+        <div class="system-panel">
+          <h3>${isPayment?'Prisma Transaction: Pembayaran Sukses':'Prisma Transaction: Pengeluaran Approved'}</h3>
+          <p>${isPayment?'Jika salah satu step gagal, semua perubahan pembayaran, tagihan, kas, summary, dan log akan rollback.':'Expense yang approved otomatis menjadi kas keluar. Saldo tidak pernah diedit manual.'}</p>
+          <div class="pipeline" id="pipeline">
+            ${steps.map((s,i)=>`<div class="pipe-step" id="pipe${i}"><div><div class="check">✓</div>${s[0]}<br/><small>${s[1]}</small></div></div>`).join('')}
+          </div>
+          <div class="code-log" id="codeLog">Menunggu event...</div>
+        </div>`));
+    }
+
+    function renderExpensePage(){
+      setHTML(shell('Pengeluaran','Bendahara','Catat Pengeluaran Kas', `
+        <div class="toolbar"><div class="search">Cari pengeluaran...</div><button class="mini-btn" data-action="newExpense">+ Catat Expense</button></div>
+        <table>
+          <thead><tr><th>Kebutuhan</th><th>Nominal</th><th>Bukti</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Perbaikan pagar</td><td>Rp 450.000</td><td>receipt_pagar.jpg</td><td><span class="badge green">APPROVED</span></td><td>Detail</td></tr>
+            <tr><td>Konsumsi rapat RT</td><td>Rp 180.000</td><td>receipt_rapat.jpg</td><td><span class="badge green">APPROVED</span></td><td>Detail</td></tr>
+          </tbody>
+        </table>`));
+    }
+
+    function showExpenseModal(){
+      const c = app.querySelector('.content');
+      c.insertAdjacentHTML('beforeend', `
+        <div class="modal-backdrop" id="expenseModal">
+          <div class="modal">
+            <h3>Catat Pengeluaran</h3>
+            <p>Pengeluaran belum mengurangi kas sebelum status approved.</p>
+            <div class="form-grid">
+              <div class="field"><label>Keperluan</label><div class="input" id="expenseName"></div></div>
+              <div class="field"><label>Nominal</label><div class="input" id="expenseAmount"></div></div>
+              <div class="field"><label>Attachment</label><div class="input" id="expenseFile">receipt_lampu_jalan.jpg</div></div>
+              <button data-action="submitExpense">Submit Expense</button>
+            </div>
+          </div>
+        </div>`);
+    }
+
+    function renderExpenseApproval(){
+      setHTML(shell('Pengeluaran','Bendahara','Review Pengeluaran', `
+        <div class="grid-2">
+          <div class="bill-card">
+            <div class="bill-head"><div><div class="bill-title">Lampu Jalan Blok A</div><div class="metric-label">Submitted by Bendahara</div></div><span class="badge amber">SUBMITTED</span></div>
+            <div class="bill-price">Rp 350.000</div>
+            <div class="pay-box"><span>Attachment cloud URL:</span><b>cloud://rtku/receipt_lampu_jalan.jpg</b><span>Belum mengubah saldo kas.</span></div>
+            <button data-action="approveExpense">Approve Expense</button>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Rule penting</h3>
+            <div class="activity">
+              <div class="activity-row"><div class="activity-icon">!</div><div>Saldo tidak diedit manual</div><div>locked</div></div>
+              <div class="activity-row"><div class="activity-icon">✓</div><div>Kas keluar hanya dari expense approved</div><div>valid</div></div>
+              <div class="activity-row"><div class="activity-icon">🛡</div><div>Perubahan finansial masuk audit log</div><div>logged</div></div>
+            </div>
+          </div>
+        </div>`));
+    }
+
+    function toast(title, text, cls=''){
+      const c = app.querySelector('.content') || app;
+      const old = app.querySelector('.toast'); if(old) old.remove();
+      c.insertAdjacentHTML('beforeend', `<div class="toast ${cls}"><b>${title}</b>${text}</div>`);
+    }
+
+    function renderFinal(){
+      setHTML(shell('Dashboard','Bendahara','Dashboard Kas RT', dashboardContent(true)));
+    }
+
+    const steps = [
+      {
+        title:'Login sebagai Bendahara',
+        text:'Demo dimulai dari role Bendahara, karena proses kas dimulai dari pembuatan iuran dan tagihan warga.',
+        run: async()=>{ renderLogin(); await wait(500); await click('[data-action="login"]'); await typeInto('#emailField','bendahara@rtku.id',28); await typeInto('#passwordField','••••••••',35); await click('[data-action="login"]'); }
+      },
+      {
+        title:'Dashboard awal kas RT',
+        text:'Bendahara melihat saldo, pemasukan, pengeluaran, tagihan belum dibayar, dan aktivitas terakhir.',
+        run: async()=>{ setHTML(shell('Dashboard','Bendahara','Dashboard Kas RT', dashboardContent(false))); await wait(500); await click('#saldoMetric'); await click('#activityList'); }
+      },
+      {
+        title:'Bendahara membuat jenis iuran',
+        text:'Fee type menjadi template iuran. Dari sini tagihan warga dapat digenerate secara konsisten.',
+        run: async()=>{ renderFeePage(); await wait(500); await click('[data-action="newFee"]'); showFeeModal(); await wait(250); await typeInto('#feeName','Iuran Bulanan Juli 2026'); await typeInto('#feePeriod','Juli 2026'); await typeInto('#feeAmount','Rp 75.000'); await click('[data-action="saveFee"]'); app.querySelector('#feeModal')?.remove(); toast('Iuran tersimpan','Fee type siap digunakan untuk generate tagihan.','blue'); await wait(900); }
+      },
+      {
+        title:'Generate tagihan untuk warga',
+        text:'Sistem membuat bill untuk masing-masing warga. Status awalnya UNPAID dan dapat difilter oleh Bendahara.',
+        run: async()=>{ renderBillsPage(false); await wait(500); await click('[data-action="generateBills"]'); renderBillsPage(true); toast('45 tagihan berhasil dibuat','Status awal: UNPAID. Email tagihan dicatat ke mailer_logs.','blue'); await wait(1000); }
+      },
+      {
+        title:'Warga melihat tagihan pribadi',
+        text:'Role Warga hanya melihat tagihannya sendiri, bukan seluruh transaksi kas RT.',
+        run: async()=>{ renderLogin(); await wait(350); await typeInto('#emailField','warga@rtku.id',28); await typeInto('#passwordField','••••••••',35); app.querySelector('[data-action="login"]').textContent = 'Login sebagai Warga'; await click('[data-action="login"]'); renderWargaBills(); await wait(500); await click('[data-action="payBill"]'); }
+      },
+      {
+        title:'Payment attempt dibuat',
+        text:'Saat warga menekan bayar, sistem membuat payment_attempt dan menunggu webhook atau mock payment result.',
+        run: async()=>{ renderPaymentAttempt(); await wait(600); await click('[data-action="mockPay"]'); toast('Mock payment sukses','Webhook akan diproses oleh backend.','blue'); await wait(750); }
+      },
+      {
+        title:'Sistem memproses pembayaran sukses',
+        text:'Backend menjalankan Prisma transaction agar bill, payment, cash transaction, cash summary, mailer log, dan audit log konsisten.',
+        run: async()=>{ renderSystemPipeline('payment'); const logs=['receive webhook: SUCCESS','save payment_webhook_logs','idempotency check: passed','create payments','update bills -> PAID','create cash_transactions -> INCOME','update cash_summaries','create mailer_logs + audit_logs','commit transaction']; const log = app.querySelector('#codeLog'); log.textContent=''; for(let i=0;i<6;i++){ await wait(420); app.querySelector('#pipe'+i)?.classList.add('done'); log.textContent += '> ' + (logs[i]||'processing') + '\n'; } for(let i=6;i<logs.length;i++){ await wait(220); log.textContent += '> ' + logs[i] + '\n'; } balance += 75000; income += 75000; unpaid -= 1; await wait(700); }
+      },
+      {
+        title:'Dashboard langsung berubah',
+        text:'Setelah payment sukses, saldo dan pemasukan naik. Perubahan berasal dari transaksi valid, bukan edit manual.',
+        run: async()=>{ renderFinal(); await wait(500); app.querySelector('#saldoMetric')?.classList.add('num-flip'); app.querySelector('#incomeMetric')?.classList.add('num-flip'); app.querySelector('#unpaidMetric')?.classList.add('num-flip'); toast('Saldo kas diperbarui','Income transaction + cash summary sudah terbentuk.'); await wait(1300); }
+      },
+      {
+        title:'Bendahara mencatat pengeluaran',
+        text:'Expense dicatat bersama attachment bukti. Namun saldo kas belum berkurang sebelum expense approved.',
+        run: async()=>{ renderExpensePage(); await wait(500); await click('[data-action="newExpense"]'); showExpenseModal(); await wait(250); await typeInto('#expenseName','Lampu Jalan Blok A'); await typeInto('#expenseAmount','Rp 350.000'); await click('[data-action="submitExpense"]'); app.querySelector('#expenseModal')?.remove(); toast('Expense submitted','Menunggu approval. Saldo belum berubah.','warn'); await wait(1000); }
+      },
+      {
+        title:'Expense direview dan disetujui',
+        text:'Kas keluar hanya dibuat saat expense berstatus approved, sehingga alur kas tetap bisa diaudit.',
+        run: async()=>{ renderExpenseApproval(); await wait(600); await click('[data-action="approveExpense"]'); toast('Expense approved','Backend akan membuat cash transaction expense.'); await wait(750); }
+      },
+      {
+        title:'Sistem memproses kas keluar',
+        text:'Approval expense memicu transaction: create cash transaction expense, update cash summary, audit log, dan optional mailer log.',
+        run: async()=>{ renderSystemPipeline('expense'); const logs=['approve expense','verify attachment cloud URL','create cash_transactions -> EXPENSE','update cash_summaries','create audit_logs','optional mailer_logs','commit transaction']; const log = app.querySelector('#codeLog'); log.textContent=''; for(let i=0;i<6;i++){ await wait(430); app.querySelector('#pipe'+i)?.classList.add('done'); log.textContent += '> ' + logs[i] + '\n'; } await wait(250); log.textContent += '> commit transaction\n'; balance -= 350000; expense += 350000; await wait(700); }
+      },
+      {
+        title:'Final: laporan kas siap dipertanggungjawabkan',
+        text:'Audience bisa mengkritisi: apakah role sudah aman, transaksi sudah idempotent, summary bisa direcalculate, dan audit log cukup detail?',
+        run: async()=>{ renderFinal(); toast('Demo selesai','Saldo akhir mencerminkan payment sukses dan expense approved.'); await wait(900); await click('#saldoMetric'); await click('#activityList'); }
+      }
+    ];
+
+    async function playFrom(start=0){
+      currentToken = ++token;
+      const my = currentToken;
+      idx = start;
+      while(idx < steps.length && my === currentToken){
+        setCaption(idx, steps[idx].title, steps[idx].text);
+        modeText.textContent = paused ? 'Demo dijeda' : 'Auto tutorial berjalan';
+        try{ await steps[idx].run(); }catch(e){ console.warn(e); }
+        if(my !== currentToken) return;
+        idx++;
+        await wait(600);
+      }
+      if(my === currentToken){ modeText.textContent = 'Demo selesai — tekan Restart'; }
+    }
+
+    document.getElementById('restartBtn').addEventListener('click', ()=>{ paused=false; balance=2750000; income=4200000; expense=1450000; unpaid=18; playFrom(0); });
+    document.getElementById('pauseBtn').addEventListener('click', (e)=>{ paused=!paused; e.currentTarget.textContent = paused ? 'Play' : 'Pause'; modeText.textContent = paused ? 'Demo dijeda' : 'Auto tutorial berjalan'; });
+    document.getElementById('nextBtn').addEventListener('click', ()=>{ playFrom(Math.min(idx+1, steps.length-1)); });
+    window.addEventListener('keydown', (e)=>{
+      if(e.key.toLowerCase()==='r'){ document.getElementById('restartBtn').click(); }
+      if(e.key===' '){ e.preventDefault(); document.getElementById('pauseBtn').click(); }
+      if(e.key==='ArrowRight'){ document.getElementById('nextBtn').click(); }
+    });
+
+    cursor.style.left = '60%'; cursor.style.top = '48%';
+    playFrom(0);
+  </script>
+</body>
+</html>
